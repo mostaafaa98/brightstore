@@ -37,7 +37,12 @@ export default async function middleware(request) {
   if (country && !hasGeo) headers.set('cookie', cookie ? cookie + '; bg_geo=' + country : 'bg_geo=' + country);
 
   const init = { method: request.method, headers, redirect: 'manual' };
-  if (request.method !== 'GET' && request.method !== 'HEAD') init.body = request.body;
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    // Streaming the body to fetch() in the Edge runtime needs duplex: 'half';
+    // without it the request fails and the visitor sees a 500.
+    init.body = request.body;
+    init.duplex = 'half';
+  }
 
   const res = await fetch(target, init);
   const out = new Headers(res.headers);
